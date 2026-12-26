@@ -1,0 +1,84 @@
+def LargeSha.carry : ℕ → ℕ → ℕ → ℤ :=
+fun d i j => ↑((i + j) / d)
+def LargeSha.liftExp : ℕ → ℕ → ℕ → ℤ :=
+fun d i j => LargeSha.carry d i j * ↑((i + j) % d)
+@[reducible] def LargeSha.Block : ℕ → ℕ → Type :=
+fun d r => (Fin r → ZMod d) × (Fin r → ZMod d)
+def LargeSha.TriangularData.{u_2} : {G : Type u_2} →
+  [inst : AddCommGroup G] → (G →+ G →+ LargeSha.Values) → ℕ → {r : ℕ} → (Fin r → G) → (Fin r → G) → Prop :=
+fun {G} [AddCommGroup G] P d {r} a b =>
+  (∀ (i : Fin r), d • a i = 0) ∧
+    (∀ (i : Fin r), d • b i = 0) ∧
+      (∀ (i j : Fin r), (P (a i)) (a j) = 0) ∧
+        ∃ u, addOrderOf u = d ∧ (∀ (i : Fin r), (P (a i)) (b i) = u) ∧ ∀ (i j : Fin r), j < i → (P (a i)) (b j) = 0
+LargeSha.transfer_carry.{u_1} {G : Type u_1} [AddCommGroup G] {n : ℕ} (σ : AddMonoid.End G) (D : G) (action : σ ^ n = 1)
+  {i j : ℕ} (hi : i < n) (hj : j < n) :
+  LargeSha.transfer σ D i + (σ ^ i) (LargeSha.transfer σ D j) - LargeSha.transfer σ D ((i + j) % n) =
+    ((i + j) / n) • LargeSha.transfer σ D n
+LargeSha.transfer_cocycle.{u_1} {G : Type u_1} [AddCommGroup G] {n : ℕ} [NeZero n] (σ : AddMonoid.End G) (D : G)
+  (action : σ ^ n = 1) (norm : LargeSha.transfer σ D n = 0) (i j : ZMod n) :
+  LargeSha.transfer σ D (i + j).val = LargeSha.transfer σ D i.val + (σ ^ i.val) (LargeSha.transfer σ D j.val)
+LargeSha.transfer_torsion.{u_1} {G : Type u_1} [AddCommGroup G] {n : ℕ} [NeZero n] (σ : AddMonoid.End G) (D : G)
+  (action : σ ^ n = 1) (norm : LargeSha.transfer σ D n = 0) :
+  ∃ B, ∀ (i : ZMod n), n • LargeSha.transfer σ D i.val = B - (σ ^ i.val) B
+LargeSha.primitive.{u_1} {d s t u : ℕ} (hd : 0 < d) (hs : s < d) (ht : t < d) (hu : u < d) {A : Type u_1} [CommGroup A]
+  (c : A) :
+  c ^ LargeSha.liftExp d t u / c ^ LargeSha.liftExp d ((s + t) % d) u * c ^ LargeSha.liftExp d s ((t + u) % d) /
+      c ^ LargeSha.liftExp d s t =
+    c ^ (LargeSha.carry d s t * ↑u - ↑s * LargeSha.carry d t u)
+LargeSha.mixed_primitive.{u_1} {e f s t w u : ℕ} {A : Type u_1} [CommGroup A] (c : A) (m : ℕ) :
+  c ^ (↑m * ↑t * ↑u) / c ^ (↑m * ↑((s + t) % e) * ↑u) * c ^ (↑m * ↑s * ↑((w + u) % f)) / c ^ (↑m * ↑s * ↑w) =
+    c ^ (↑m * ↑e * LargeSha.carry e s t * ↑u - ↑m * ↑f * ↑s * LargeSha.carry f w u)
+LargeSha.triangular_split.{u_1} {G : Type u_1} [AddCommGroup G] {d r : ℕ} (hd : 0 < d) (a b : Fin r → G)
+  (ha : ∀ (i : Fin r), d • a i = 0) (hb : ∀ (i : Fin r), d • b i = 0) (P : G →+ G →+ LargeSha.Values)
+  (u : LargeSha.Values) (ord : addOrderOf u = d) (van : ∀ (i j : Fin r), (P (a i)) (a j) = 0)
+  (diag : ∀ (i : Fin r), (P (a i)) (b i) = u) (tri : ∀ (i j : Fin r), j < i → (P (a i)) (b j) = 0) :
+  ∃ E R,
+    (∀ (i : Fin r), E (Pi.single i 1, 0) = a i) ∧
+      (∀ (i : Fin r), E (0, Pi.single i 1) = b i) ∧
+        Function.LeftInverse ⇑R ⇑E ∧
+          ∀ (z : G), (∀ (i : Fin r), (P z) (b i) = 0) → (∀ (i : Fin r), (P (a i)) z = 0) → R z = 0
+LargeSha.separate_orthogonal.{u_1, u_2, u_3} {I : Type u_1} [Fintype I] {G : Type u_2} [AddCommGroup G]
+  {H : I → Type u_3} [(i : I) → AddCommGroup (H i)] (E : (i : I) → H i →+ G) (R : (i : I) → G →+ H i)
+  (diag : ∀ (i : I), Function.LeftInverse ⇑(R i) ⇑(E i))
+  (cross : ∀ (i j : I), j ≠ i → ∀ (y : H j), (R i) ((E j) y) = 0) :
+  Function.LeftInverse ⇑(AddMonoidHom.pi R) ⇑(LargeSha.pack E)
+LargeSha.separate_prime_powers.{u_1, u_2} {I : Type u_1} [Fintype I] {G : Type u_2} [AddCommGroup G] (q a r : I → ℕ)
+  (pr : ∀ (i : I), Nat.Prime (q i)) (distinct : ∀ (i j : I), q i = q j → a i = a j → i = j)
+  (E : (i : I) → LargeSha.Block (q i ^ a i) (r i) →+ G) (R : (i : I) → G →+ LargeSha.Block (q i ^ a i) (r i))
+  (diag : ∀ (i : I), Function.LeftInverse ⇑(R i) ⇑(E i)) : ∃ S, Function.LeftInverse ⇑S ⇑(LargeSha.pack E)
+LargeSha.prescribed_from_pairings.{u_1, u_2} {I : Type u_1} [Fintype I] {G : Type u_2} [AddCommGroup G]
+  (P : G →+ G →+ LargeSha.Values) (q a r : I → ℕ) (pr : ∀ (i : I), Nat.Prime (q i))
+  (distinct : ∀ (i j : I), q i = q j → a i = a j → i = j) (A B : (i : I) → Fin (r i) → G)
+  (data : ∀ (i : I), LargeSha.TriangularData P (q i ^ a i) (A i) (B i)) :
+  ∃ E S,
+    (∀ (i : I) (j : Fin (r i)), (E i) (Pi.single j 1, 0) = A i j) ∧
+      (∀ (i : I) (j : Fin (r i)), (E i) (0, Pi.single j 1) = B i j) ∧ Function.LeftInverse ⇑S ⇑(LargeSha.pack E)
+'LargeSha.cyclic_int' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.cyclic_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.cyclic_injective' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.cyclic_all' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.coordinate' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.map_cyclic' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.transfer_add' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.transfer_carry' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.transfer_cocycle' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.transfer_torsion' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.residue_expansion' depends on axioms: [propext, Quot.sound]
+'LargeSha.lift_identity' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.primitive' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.combine_one' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.combine_read' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.combine_zero' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.rank_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.triangular_read' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.triangular_split' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.mixed_exponent' depends on axioms: [propext, Quot.sound]
+'LargeSha.mixed_primitive' depends on axioms: [propext, Quot.sound]
+'LargeSha.block_killed' depends on axioms: [propext, Quot.sound]
+'LargeSha.prime_element' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.prime_on_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.multiple_block' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.separate_orthogonal' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.separate_prime_powers' depends on axioms: [propext, Classical.choice, Quot.sound]
+'LargeSha.prescribed_from_pairings' depends on axioms: [propext, Classical.choice, Quot.sound]
